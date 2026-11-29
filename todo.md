@@ -309,6 +309,39 @@ Detector foundations (`models/classes.txt`, `models/katacr_alias.json`, `models/
 
 # Run log (newest first)
 
+## 2026-11-29 — v13 played live: the deck is Mini P.E.K.K.A, not Mega Minion
+
+**Deck correction (v13, in place — the file was an hour old and had never played).** Six live in-battle frames read
+slot 1 as `mini_pekka` at 0.87–0.98 against the template it already had (crop looked at: Lv4, 4 elixir), and the eight
+distinct cards seen across the frames were knight, skeletons, cannon, arrows, fireball, giant, musketeer, mini_pekka.
+`mega_minion` never appeared. The first v13 pass had read Mega Minion off the battle-deck screen. Fixed: deck +
+`leak_card_preference` now carry `mini_pekka`; the CSV's 61 `mega_minion` rows (anti-air role the card can't have) were
+replaced by v9's 14 measured `mini_pekka` rows, no numbers invented; account levels `mini_pekka` 4 in, `mega_minion` 6 out.
+
+**Templates for the two cards that had none.** `cannon__{0,1,2}.png` and `skeletons__{0,1,2}.png` cropped from a live
+Training Camp battle (`droid-harness template`), committed under `configs/domains/clash_royale/templates/phone-a/`.
+The matcher went from 5/8 to 8/8 readable hand cards; `doctor` now reports `deck_templates_missing: []`. The detector
+still has no `cannon`/`skeleton` unit classes, so our own deployed Cannon and Skeletons are invisible to it — open.
+
+**CI was red on main since v13 and nobody noticed.** `tests/test_v13.py` loaded `configs/domains/clash_royale/cards.json`
+at import time; that file is gitignored local state, so a clean checkout failed at collection (FileNotFoundError) and
+every run since `42815d6` failed. Now a module fixture skips when the DB isn't built. Second, nastier cause:
+`_doctor_root` in `tests/test_sweep_fixes.py` symlinked every `configs/domains/clash_royale/*` entry into a tmp root and
+then copied the starter fixture **through** the `cards.json` symlink — every suite run replaced the real card DB with the
+8-card fixture. Both fixed, both with regression cover (`cebea37`, `2ee6579`).
+
+**Live results (v13, tonight).** Training Camp 1W–1L, ladder 1W–1L (+1 aborted at matchmaking), trophies 841 → 842.
+The win (`404e53eada0e`) used all eight cards, including 10 Cannons and 10 Skeletons — cards the bot could not play an
+hour earlier.
+
+**Open bug: a false `IN_BATTLE` during ladder matchmaking aborts the match** (`4efc08e6c469`,
+`aborted:left_battle:MATCHMAKING`, 8 s). The loading/queue screen passes `battle_evidence`, the session starts a match,
+then `_set_screen` sees MATCHMAKING and records an abort. The real fix is to start a match only once a battle HUD
+(clock/hand/elixir) has been read, not on the first IN_BATTLE label; it needs a session test, so it was left for a
+focused pass rather than bolted on at the end of a run.
+
+---
+
 ## 2026-11-28 — Repo-sweep fixes (#7–#20)
 
 One policy change (#15) moved every strategy ID: v9 `62933852a085` → `daea90862e53`, v8 `8d7922131c24` → `95c5a587f1b1`, v4 `094ff06bb8e6` → `fa95f7aad097`. The old IDs are in `legacy_ids.yaml`. v4, v6, v7, v8 and v9, with and without the account's levels, make the same decisions as before on all 113,086 logged states from 61 matches. No logged state had an opponent tower in the window where the measured arrows damage (44) and v9's file (33) disagree.
