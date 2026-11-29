@@ -141,11 +141,21 @@ def _doctor_root(tmp_path: Path) -> Path:
     cr = tmp_path / "configs/domains/clash_royale"
     cr.mkdir(parents=True)
     for p in (ROOT / "configs/domains/clash_royale").iterdir():
+        if p.name == "cards.json":
+            continue  # local state: a symlink here would make the copy below overwrite the real DB
         (cr / p.name).symlink_to(p)
     shutil.copy(ROOT / "tests/fixtures/cards_starter.json", cr / "cards.json")
     for sub in ("accounts", "device_profiles", "strategies"):
         (tmp_path / "configs" / sub).symlink_to(ROOT / "configs" / sub)
     return tmp_path
+
+
+def test_doctor_root_leaves_the_real_card_db_alone(tmp_path):
+    """cards.json is local state; building the doctor root must not write through a symlink into it."""
+    real = ROOT / "configs/domains/clash_royale/cards.json"
+    before = real.read_bytes() if real.exists() else None
+    _doctor_root(tmp_path)
+    assert (real.read_bytes() if real.exists() else None) == before
 
 
 def test_doctor_reports_account_mismatches_as_warnings(tmp_path, monkeypatch):
