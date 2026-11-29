@@ -1,11 +1,14 @@
-# Ladder v13: the deck the account plays now. Archers, Minions and Mini P.E.K.K.A are out;
-# Skeletons (1), Cannon (3) and Mega Minion (3) are in. Giant is still the only win condition.
+# Ladder v13: the deck the account plays now. Archers and Minions are out; Skeletons (1) and
+# Cannon (3) are in, and Mini P.E.K.K.A (4) stays. Giant is still the only win condition.
+# (Corrected 2026-11-29 from live hand reads: the first pass listed Mega Minion instead of
+# Mini P.E.K.K.A; six in-battle frames read mini_pekka 0.87-0.98 with its existing template and
+# never showed mega_minion.)
 #
 # Every earlier ladder strategy listed the starter deck, so since the deck changed the bot could
 # read only 5 of its 8 hand cards. v13 = v12's measured parameters (over-defend bleed fix,
 # cheap-probe discipline, level awareness) with what follows from the cards:
 # - deck / counters: counters/ladder-vision-v13.csv keeps v9's rows for Knight, Musketeer, Arrows
-#   and Fireball and adds rows for the three new cards. counter_prior: a pair with no row now
+#   and Fireball and adds rows for the two new cards. counter_prior: a pair with no row now
 #   falls back to the card-DB prior instead of "never defend with this card".
 # - cycle_save_cards: Skeletons and Cannon are the answers to tanks, so the opening/cycle rules
 #   never throw them away while the opponent can still play one.
@@ -13,7 +16,7 @@
 #   in the deck (the Cannon goes last: it belongs in the middle, not at the back).
 # - Spell tower damage comes from configs/accounts/theblackcat99.yaml (level_aware).
 #
-# Hand templates for the three new cards live in
+# Hand templates for the two new cards live in
 # configs/domains/clash_royale/templates/phone-a/<card>__*.png.
 strategy: ladder-vision-v13
 parent: ladder-vision-v12
@@ -25,7 +28,7 @@ deck:
 - fireball
 - giant
 - musketeer
-- mega_minion
+- mini_pekka
 win_conditions:
 - giant
 params:
@@ -110,7 +113,7 @@ tier0:
   leak_card_preference:
   - knight
   - musketeer
-  - mega_minion
+  - mini_pekka
   - skeletons
   - cannon
   emergency_eta_s: 1.8

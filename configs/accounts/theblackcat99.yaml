@@ -3,9 +3,11 @@
 # Levels use the game's unified 1-15 scale; every match records them in meta.json as
 # account_levels, and a paired experiment is voided if they change mid-run.
 #
-# 2026-11-28: read off the Battle Deck screen after the deck change (Archers, Minions and Mini
-# P.E.K.K.A left; Skeletons, Cannon and Mega Minion are in). Only the eight cards in the deck
-# are listed: a level for a card that isn't in the deck was never more than a guess.
+# 2026-11-28: read off the Battle Deck screen after the deck change (Archers and Minions left;
+# Skeletons and Cannon are in, Mini P.E.K.K.A stays). 2026-11-29: corrected from live hand reads
+# in six in-battle frames -- mini_pekka (Lv4, from the 2026-11-28 matches) is in the deck and
+# mega_minion is not. Only the eight cards in the deck are listed: a level for a card that isn't
+# in the deck was never more than a guess.
 account: theblackcat99
 king_level: 4
 updated: '2026-11-28'
@@ -17,7 +19,7 @@ cards:
   fireball: 7
   giant: 3
   musketeer: 5
-  mega_minion: 6
+  mini_pekka: 4
 # Crown-tower damage at the current card levels, from tower HP drops in recorded matches (six
 # clean Arrows hits at Lv5: 42 each).
 # Fireball: measured 83 at Lv4, carried up one level per upgrade at the game's 1.1x per level

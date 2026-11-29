@@ -1,4 +1,4 @@
-"""Ladder v13: the strategy for the deck the account plays (Skeletons, Cannon and Mega Minion in)."""
+"""Ladder v13: the strategy for the deck the account plays (Skeletons and Cannon in, Mini P.E.K.K.A stays)."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from droid_harness.domains.clash_royale.state import GameState
 ROOT = Path(__file__).resolve().parents[1]
 STRATS = ROOT / "configs/strategies"
 CARDS_PATH = ROOT / "configs/domains/clash_royale/cards.json"
-DECK = ["knight", "skeletons", "cannon", "arrows", "fireball", "giant", "musketeer", "mega_minion"]
+DECK = ["knight", "skeletons", "cannon", "arrows", "fireball", "giant", "musketeer", "mini_pekka"]
 
 
 @pytest.fixture(scope="module")
@@ -64,7 +64,8 @@ def test_v13_counters_for_the_new_cards(v13, card_db):
 
     assert eff("skeletons", "giant") > eff("skeletons", "valkyrie")  # DPS on a tank, never into splash
     assert eff("cannon", "hog_rider") >= 0.9 and eff("cannon", "minion", flying=True) == 0.0
-    assert eff("mega_minion", "balloon", flying=True) >= 0.7 and eff("mega_minion", "pekka") >= 0.6
+    assert eff("mini_pekka", "giant") >= 0.85 and eff("mini_pekka", "balloon", flying=True) == 0.0
+    assert eff("mini_pekka", "pekka") >= 0.6
     assert (
         p.counters[("knight", "bomber")] == 0.85 and p.counters[("arrows", "minion")] == 0.9
     )  # kept from v9
