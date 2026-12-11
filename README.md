@@ -318,4 +318,47 @@ Notes:
 - **M8 ranker** after ~50+ post-digits ladder matches: `python -m droid_harness.learn.label_from_video --version 2 --cards configs/domains/clash_royale/cards.json --min-credit -0.5`, then `train_ranker`, then test it with `experiment` like any candidate.
 - Ladder botting can get the account banned; that risk is yours.
 
+### Offline engine: training and tuning without a phone
+
+[`sim/engine.py`](src/droid_harness/sim/engine.py) is a deterministic, headless stand-in for
+the game — a local `crforge`, in the spirit of Markov Studios' Clash Royale Bench. It runs
+the real `CRPolicy` on both seats at 20 Hz with an equalized reaction delay, real elixir
+phases, an 8-card cycle, lane pathing, buildings, spells, towers, king activation, crowns,
+overtime and draws. No phone, no account, no detector: a whole match costs milliseconds.
+
+```bash
+# one game, or N seat-balanced games, against a strategy, a baseline, or a recorded opponent
+droid-harness sim-match --strategy champion --opponent ladder-vision-v4 --games 8
+droid-harness sim-match --strategy champion --opponent scripted:cycle --games 8
+droid-harness sim-match --strategy champion --opponent recorded:data/matches/<id> --games 4
+
+# round-robin Elo across strategies (Bradley-Terry, anchored at 1500)
+droid-harness sim-bench --strategies champion,v4,v6 --games-per-pair 6
+
+# random 1-2 knob search scored by simulated win rate; candidates land in an isolated dir
+droid-harness sim-train --strategy champion \
+  --opponents mirror,scripted:beatdown,recorded:data/matches/<id> --trials 20 --games 8
+```
+
+Opponents:
+
+- `strategy:<alias>` — any checked-in strategy YAML;
+- `scripted:<style>` — `beatdown`, `cycle`, `bridgespam`, `passive` cheap baselines;
+- `recorded:<match dir>` — a **ghost** that replays that match's opponent plays
+  (`opp_spawn_play` events, with their real tiles and timings), so you can train and tune
+  against games already on disk;
+- `mirror` — the same strategy on both seats.
+
+Every game writes `meta.json`, `decisions.jsonl` and `summary.json` under
+`data/training/sim/`; bench and search reports go to `data/training/reports/`; tuning
+candidates to `configs/strategies/training/`. That state is isolated from `CHAMPION`, the
+ledger and live match data, and gitignored. Simulation is a filter, not a promotion gate: a
+candidate that looks good here still goes through `replay-diff`, `shadow` and a paired live
+SPRT before it becomes champion.
+
+Combat numbers come from the regenerated card DB (`tools/build_card_db.py`), which now also
+carries troop/building damage and attack periods. Cards whose 2023 source record has no
+damage get a cost-scaled estimate; recorded unit classes the DB does not know become generic
+ground/air troops.
+
 ---

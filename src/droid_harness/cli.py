@@ -493,6 +493,81 @@ def cmd_sim(a) -> None:
     print(json.dumps(r, indent=1, default=str))
 
 
+def _make_sim_context(args):
+    from .app import resolve_strategy_path
+    from .domains.clash_royale.arena import Arena
+    from .domains.clash_royale.cards import CardDB
+    from .sim.match import MatchOptions, SimContext
+
+    root = Path(getattr(args, "root", ".") or ".")
+    cards = CardDB.load(root / "configs/domains/clash_royale/cards.json")
+    arena_path = root / "configs/domains/clash_royale/arena/phone-a.yaml"
+    arena = Arena.load(arena_path) if arena_path.exists() else Arena()
+    opts = MatchOptions(seed=getattr(args, "seed", 0), tick_hz=getattr(args, "tick_hz", 20.0),
+                        reaction_ms=getattr(args, "reaction_ms", 250),
+                        decision_every_ms=getattr(args, "decision_every_ms", 200))
+    ctx = SimContext(cards=cards, arena=arena,
+                     out_root=Path(getattr(args, "out", "data/training/sim")),
+                     options=opts)
+
+    def resolver(name: str) -> Path:
+        return resolve_strategy_path(name, root=root)
+
+    return ctx, resolver
+
+
+def cmd_sim_match(a) -> None:
+    from .sim.evaluate import evaluate_matchup
+    from .sim.match import parse_side_spec, run_game
+
+    ctx, resolver = _make_sim_context(a)
+    me = parse_side_spec(a.strategy)
+    opp = parse_side_spec(a.opponent, default_strategy=a.strategy)
+    if a.games <= 1:
+        s = run_game(ctx, me, opp, strategy_resolver=resolver, match_id=f"sim-{a.seed}")
+        print(json.dumps({k: v for k, v in s.items() if k != "events"}, indent=1, default=str))
+        return
+    agg = evaluate_matchup(ctx, me, opp, games=a.games, strategy_resolver=resolver, seed=a.seed)
+    print(json.dumps({k: v for k, v in agg.items() if k != "summaries"}, indent=1, default=str))
+
+
+def cmd_sim_bench(a) -> None:
+    from .sim.evaluate import run_bench
+    from .sim.match import SideSpec
+
+    ctx, resolver = _make_sim_context(a)
+    names = [n.strip() for n in a.strategies.split(",") if n.strip()]
+    entrants = [SideSpec(label=n, strategy=n) for n in names]
+    report = run_bench(ctx, entrants, games_per_pair=a.games_per_pair,
+                       strategy_resolver=resolver, seed=a.seed)
+    out = Path(a.report_dir) / f"bench-{a.seed}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=1, default=str))
+    print("| entrant | Elo | W-L | win % | crown diff |")
+    print("| --- | --- | --- | --- | --- |")
+    for row in report["entrants"]:
+        w = sum(v[0] for v in report["pair_results"][row["name"]].values())
+        g = sum(v[1] for v in report["pair_results"][row["name"]].values())
+        losses = g - w
+        print(f"| {row['name']} | {row['elo']:.0f} | {w:.1f}-{losses:.1f} | "
+              f"{100*row['win_rate']:.1f}% | {row['crown_diff']:+d} |")
+    print(f"\nreport: {out}")
+
+
+def cmd_sim_train(a) -> None:
+    from .sim.evaluate import TrainOptions, train_strategy
+
+    ctx, resolver = _make_sim_context(a)
+    opts = TrainOptions(base_strategy=resolver(a.strategy),
+                        opponents=[o.strip() for o in a.opponents.split(",") if o.strip()],
+                        trials=a.trials, games=a.games, seed=a.seed,
+                        out_dir=Path(a.candidates_dir), report_dir=Path(a.report_dir))
+    report = train_strategy(ctx, opts, strategy_resolver=resolver)
+    best = report["best"]
+    print(json.dumps({"best": best, "trials": len(report["trials"]),
+                      "report_dir": str(opts.report_dir)}, indent=1, default=str))
+
+
 def cmd_analyze(a) -> None:
     from .domains.clash_royale.arena import Arena
     from .domains.clash_royale.cards import CardDB
@@ -1147,6 +1222,44 @@ def main(argv: list[str] | None = None) -> None:
     s.add_argument("--out", default="data/sim")
     _add_ui_args(s)
     s.set_defaults(fn=cmd_sim)
+
+    s = sub.add_parser("sim-match", help="offline engine: strategy vs strategy/scripted/recorded ghost")
+    s.add_argument("--strategy", default="champion")
+    s.add_argument("--opponent", default="scripted:beatdown",
+                   help="strategy alias/path, scripted:<style>, recorded:<match dir>, or mirror")
+    s.add_argument("--games", type=int, default=1)
+    s.add_argument("--seed", type=int, default=0)
+    s.add_argument("--tick-hz", dest="tick_hz", type=float, default=20.0)
+    s.add_argument("--reaction-ms", dest="reaction_ms", type=int, default=250)
+    s.add_argument("--decision-every-ms", dest="decision_every_ms", type=int, default=200)
+    s.add_argument("--out", default="data/training/sim")
+    s.set_defaults(fn=cmd_sim_match)
+
+    s = sub.add_parser("sim-bench", help="offline round-robin with Bradley-Terry Elo")
+    s.add_argument("--strategies", required=True, help="comma-separated strategy names/paths")
+    s.add_argument("--games-per-pair", dest="games_per_pair", type=int, default=4)
+    s.add_argument("--seed", type=int, default=0)
+    s.add_argument("--tick-hz", dest="tick_hz", type=float, default=20.0)
+    s.add_argument("--reaction-ms", dest="reaction_ms", type=int, default=250)
+    s.add_argument("--decision-every-ms", dest="decision_every_ms", type=int, default=200)
+    s.add_argument("--out", default="data/training/sim")
+    s.add_argument("--report-dir", dest="report_dir", default="data/training/reports")
+    s.set_defaults(fn=cmd_sim_bench)
+
+    s = sub.add_parser("sim-train", help="offline 1-2 knob search scored by simulated win rate")
+    s.add_argument("--strategy", default="champion")
+    s.add_argument("--opponents", default="mirror,scripted:beatdown,scripted:cycle")
+    s.add_argument("--trials", type=int, default=12)
+    s.add_argument("--games", type=int, default=6)
+    s.add_argument("--seed", type=int, default=0)
+    s.add_argument("--tick-hz", dest="tick_hz", type=float, default=20.0)
+    s.add_argument("--reaction-ms", dest="reaction_ms", type=int, default=250)
+    s.add_argument("--decision-every-ms", dest="decision_every_ms", type=int, default=200)
+    s.add_argument("--out", default="data/training/sim")
+    s.add_argument("--candidates-dir", dest="candidates_dir",
+                   default="configs/strategies/training")
+    s.add_argument("--report-dir", dest="report_dir", default="data/training/reports")
+    s.set_defaults(fn=cmd_sim_train)
 
     s = sub.add_parser("analyze", help="engagements, triage, report, and warehouse ingest")
     s.add_argument("--device", default="phone-a")

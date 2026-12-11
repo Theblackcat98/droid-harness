@@ -41,3 +41,6 @@ configs/domains/clash_royale/arena/phone-*.yaml
 .autopilot-publish/
 reports/
 .studio/
+# offline simulator: isolated training/tuning state (shared engine code, separate artefacts)
+data/training/
+configs/strategies/training/

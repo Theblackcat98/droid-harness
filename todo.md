@@ -309,6 +309,13 @@ Detector foundations (`models/classes.txt`, `models/katacr_alias.json`, `models/
 
 # Run log (newest first)
 
+## 2026-12-11 — Offline game simulator for training and tuning
+
+Built a deterministic, headless Clash Royale engine so strategy work no longer needs the phone for every hypothesis. It runs the real `CRPolicy` on both seats at 20 Hz with a 250 ms equalized reaction delay (the same clock idea as Markov Studios' Clash Royale Bench), with elixir phases, an 8-card cycle, lane pathing, buildings, spells, towers, king activation, crowns, overtime and draws. `sim/engine.py`, `sim/recorded.py`, `sim/match.py`, `sim/evaluate.py`; CLI `sim-match`, `sim-bench` (Bradley-Terry Elo), `sim-train` (random 1–2 knob search). A **ghost** opponent replays any recorded match's `opp_spawn_play` events, so games already on disk become training opponents. All state is isolated: `data/training/` and `configs/strategies/training/` (gitignored); `CHAMPION` and the ledger are untouched. Card DB now carries troop/building damage and attack periods (`tools/build_card_db.py`), rebuilt from the same source commit with the measured Arrows patch preserved. Tests: 22 new across `tests/test_sim_engine.py`, `test_sim_recorded.py`, `test_sim_evaluate.py`.
+
+- Known pre-existing failure, not from this work: `tests/test_v13.py::test_doctor_has_nothing_to_say_about_v13` — the uncommitted account file has `arrows: 46` while `ladder-vision-v13.yaml` still says 42. Account levels are data; update v13 through the immutability rules (a child version) when the measurement is settled.
+- Simulation is a filter, not a promotion gate: candidates still go through `replay-diff`, `shadow` and a paired live SPRT.
+
 ## 2026-11-29 — v13 played live: the deck is Mini P.E.K.K.A, not Mega Minion
 
 **Deck correction (v13, in place — the file was an hour old and had never played).** Six live in-battle frames read
@@ -341,6 +348,7 @@ then `_set_screen` sees MATCHMAKING and records an abort. The real fix is to sta
 focused pass rather than bolted on at the end of a run.
 
 ---
+
 
 ## 2026-11-28 — Repo-sweep fixes (#7–#20)
 

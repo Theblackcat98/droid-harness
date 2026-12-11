@@ -69,6 +69,25 @@ def load(base: Path, name: str):
     return json.loads((base / "docs" / "json" / name).read_text())
 
 
+def _damage_of(rec: dict, projectiles: dict) -> int:
+    """Hitpoints-damage of a character/building: its own, else its projectile's.
+
+    Ranged troops (Musketeer, Archers, Minions) carry damage on their projectile, not on
+    the character record; buildings like Cannon do the same.
+    """
+    d = rec.get("damage") or 0
+    if d:
+        return int(d)
+    p = projectiles.get(rec.get("projectile") or "")
+    return int((p or {}).get("damage") or 0)
+
+
+# Measured in game on phone-a, overriding the stale 2023 snapshot (see todo.md).
+PATCHES = {
+    "arrows": {"damage": 144, "radius_tiles": 3.5, "ct_damage_pct": 20.8},
+}
+
+
 def build(repo: Path) -> dict:
     cards = load(repo, "cards.json")
     chars = {c["name"]: c for c in load(repo, "cards_stats_characters.json")}
@@ -98,6 +117,8 @@ def build(repo: Path) -> dict:
                 hitpoints=int(ch.get("hitpoints") or 0), targets_air=bool(ch.get("attacks_air")),
                 targets_ground=bool(ch.get("attacks_ground", True)),
                 buildings_only=bool(ch.get("target_only_buildings")), flying=bool(ch.get("flying_height")),
+                damage=_damage_of(ch, projectiles),
+                hit_speed_ms=float(ch.get("hit_speed") or 1000),
                 unit_classes=classes)
         elif kind == "building":
             b = buildings.get(sc_key) or chars.get(sc_key)
@@ -106,6 +127,11 @@ def build(repo: Path) -> dict:
                 continue
             rec.update(deploy_time_s=(b.get("deploy_time") or 1000) / 1000, range_tiles=(b.get("range") or 0) / 1000,
                        hitpoints=int(b.get("hitpoints") or 0), targets_air=bool(b.get("attacks_air")),
+                       damage=_damage_of(b, projectiles), hit_speed_ms=float(b.get("hit_speed") or 1000),
+                       lifetime_s=(b.get("life_time") or 0) / 1000 or None,
+                       spawn_class=norm_cls(b["spawn_character"]) if b.get("spawn_character") else None,
+                       spawn_count=int(b.get("spawn_number") or 0),
+                       spawn_interval_s=(b.get("spawn_interval") or 0) / 1000,
                        unit_classes=[norm_cls(sc_key)])
         elif kind == "spell":
             s = spells.get(sc_key, {})
@@ -123,6 +149,10 @@ def build(repo: Path) -> dict:
             skipped.append(key)
             continue
         out[key] = rec
+
+    for key, patch in PATCHES.items():
+        if key in out:
+            out[key].update(patch)
 
     try:
         commit = subprocess.run(["git", "-C", str(repo), "log", "-1", "--format=%H %cs"], capture_output=True,

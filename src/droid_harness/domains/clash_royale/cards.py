@@ -38,11 +38,17 @@ class Card:
     targets_ground: bool = True
     buildings_only: bool = False
     flying: bool = False
-    damage: int = 0  # spells: base damage at level 1
+    damage: int = 0  # spells: base damage at level 1; troops/buildings: per-hit damage
+    hit_speed_ms: float = 1000.0  # attack period (ranged units inherit their projectile's damage)
     ct_damage_pct: float = 100.0  # spells: % of damage dealt to crown towers
     projectile_speed_tiles_s: float | None = None  # spells: None = instant
     radius_tiles: float = 0.0
     unit_classes: tuple[str, ...] = field(default_factory=tuple)  # detector classes this card spawns
+    # Buildings only: lifetime and periodic spawn behaviour (None/0 = permanent, no spawns).
+    lifetime_s: float | None = None
+    spawn_class: str | None = None
+    spawn_count: int = 0
+    spawn_interval_s: float = 0.0
 
     @property
     def is_spell(self) -> bool:
