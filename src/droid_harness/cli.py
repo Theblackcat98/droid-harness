@@ -667,7 +667,7 @@ def cmd_tune_offline(a) -> None:
 
 
 def cmd_autopilot(a) -> None:
-    """Farm -> diagnose -> propose -> gate -> test -> promote -> report, unattended (README §5)."""
+    """Farm -> diagnose -> propose -> gate -> test -> promote -> report, unattended."""
     from .flywheel.autopilot import Autopilot, AutopilotConfig, BotPlayer, config_dict
 
     _fill_device_defaults(a, with_detector=True, default_async=True)

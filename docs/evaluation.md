@@ -1,6 +1,6 @@
 # Evaluation and statistics
 
-Part of the [droid-harness documentation](../README.md#contents).
+Part of the [droid-harness documentation](../README.md).
 
 **Opponent pools.** Training Camp (baseline); the ladder (approved on the throwaway account; trophy-based matchmaking keeps moving the pool, so only paired comparisons are meaningful); a Practice gauntlet of 10–20 archetypes from your battle log (keep opponents where the champion wins 15–85 %); two-phone self-play with strategy ↔ (phone, account) swapped every game so device and card-level bias cancel.
 

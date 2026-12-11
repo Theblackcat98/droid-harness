@@ -1,6 +1,6 @@
 # Sources
 
-Part of the [droid-harness documentation](../README.md#contents).
+Part of the [droid-harness documentation](../README.md).
 
 - scrcpy: https://github.com/Genymobile/scrcpy (frames only on change: `doc/develop.md`, `doc/video.md`; display power: `doc/device.md`)
 - KataCR: https://arxiv.org/abs/2504.04783 · https://github.com/wty-yy/katacr · https://github.com/wty-yy/Clash-Royale-Detection-Dataset · https://github.com/wty-yy/Clash-Royale-Replay-Dataset

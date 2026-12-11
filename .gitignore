@@ -44,3 +44,6 @@ reports/
 # offline simulator: isolated training/tuning state (shared engine code, separate artefacts)
 data/training/
 configs/strategies/training/
+
+# generated artefacts — regenerate with the CLI, never hand-edit or track
+ledger/STRATEGY_LEDGER.md

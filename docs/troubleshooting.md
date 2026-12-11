@@ -1,6 +1,6 @@
 # Troubleshooting and operational limits
 
-Part of the [droid-harness documentation](../README.md#contents).
+Part of the [droid-harness documentation](../README.md).
 
 - **Phone sleeps or drops ADB:** enable *Stay awake* while charging; check `adb devices`. A run retries a dropped phone for `--reconnect-deadline` (300 s) before it ends. If `scrcpy-server` is busy after a crash, wait ~3 s for the old socket on `local_port` or kill stray `adb` processes.
 - **"the phone … is in use by PID …":** another `droid-harness` process has the phone (often the autopilot service: `systemctl --user stop droid-autopilot`). Only one process per phone at a time.

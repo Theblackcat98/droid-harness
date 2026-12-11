@@ -82,7 +82,7 @@ def _damage_of(rec: dict, projectiles: dict) -> int:
     return int((p or {}).get("damage") or 0)
 
 
-# Measured in game on phone-a, overriding the stale 2023 snapshot (see todo.md).
+# Measured in game on phone-a, overriding the stale 2023 snapshot.
 PATCHES = {
     "arrows": {"damage": 144, "radius_tiles": 3.5, "ct_damage_pct": 20.8},
 }
