@@ -66,11 +66,42 @@ class DefendLaneThreat:
                 continue
             lane_val[ctx.arena.lane_of(u.tile[0])] += ctx.cards.unit_value(u.kind) * u.hp_pct
 
+        ally_val: dict[str, float] = {"left": 0.0, "right": 0.0}
+        if p.defend_ally_coverage_ratio > 0:
+            detected_by_cls: dict[tuple[str, str], float] = {}
+            for u in s.my_units():
+                if u.tile[1] > ctx.arena.river_y[0]:
+                    continue
+                uc = ctx.cards.card_for_class(u.kind)
+                if uc is not None and not uc.can_hit(self.air):
+                    continue
+                lane = ctx.arena.lane_of(u.tile[0])
+                val = ctx.cards.unit_value(u.kind) * u.hp_pct
+                ally_val[lane] += val
+                detected_by_cls[(lane, u.kind)] = detected_by_cls.get((lane, u.kind), 0.0) + val
+            win_ms = getattr(p, "defend_recent_play_window_ms", 0)
+            if win_ms > 0 and ctx.recent_plays:
+                for card_key, tile, play_t_ms in ctx.recent_plays:
+                    if not (0 <= s.t_ms - play_t_ms <= win_ms) or tile[1] > ctx.arena.river_y[0]:
+                        continue
+                    rc = ctx.cards.get(card_key)
+                    if rc is None or not rc.can_hit(self.air):
+                        continue
+                    lane = ctx.arena.lane_of(tile[0])
+                    det_val = sum(detected_by_cls.get((lane, cls), 0.0) for cls in rc.unit_classes)
+                    if rc.cost > det_val:
+                        ally_val[lane] += rc.cost - det_val
+                        if rc.unit_classes:
+                            detected_by_cls[(lane, rc.unit_classes[0])] = rc.cost
+
         wc_in_hand = [k for k in s.hand if k and k in p.win_conditions and k in ctx.cards]
         wc_cost = min((ctx.cards.cost(k) for k in wc_in_hand), default=0)
 
         for th in s.threats(ctx.arena, ctx.cards, max_tiles_to_tower=p.defend_trigger_tiles):
             if th.unit.flying != self.air:
+                continue
+            if (p.defend_ally_coverage_ratio > 0
+                    and ally_val[th.lane] >= p.defend_ally_coverage_ratio * lane_val[th.lane]):
                 continue
             hp_frac = _tower_hp_frac(s, th.tower)
             if (p.ignore_chip_max_threat_value > 0

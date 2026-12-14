@@ -149,6 +149,13 @@ DEFAULT_PARAMS: dict[str, Any] = {
     # save_counters_for_in_hand_threats: cards the opening/cycle rules never throw away while the
     # opponent can still play a tank. None = the starter deck's answers (mini_pekka, minions).
     "cycle_save_cards": None,
+    # Opening & counter-push gates (opt-in so legacy strategies stay unchanged):
+    "opening_gate_offense": False,
+    "counterpush_min_lead_y": 0.0,
+    "defend_ally_coverage_ratio": 0.0,
+    "defend_recent_play_window_ms": 0,
+    "block_dead_lane_wc_counterpush": False,
+    "spell_cycle_abort_under_threat": False,
 }
 
 

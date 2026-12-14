@@ -159,6 +159,9 @@ class CRPerception:
         self.min_unit_conf = min_unit_conf
         self._my_deck_cards: set[str] = set()
         self._my_deck_unit_classes: set[str] = set()
+        self._all_matcher_templates: dict[str, list[np.ndarray]] = (
+            {k: list(v) for k, v in matcher.templates.items()} if matcher is not None else {}
+        )
         self.set_my_deck(my_deck)
         self.async_detector: AsyncDetector | None = None
         if detector is not None and async_detect:
@@ -169,10 +172,13 @@ class CRPerception:
         self.reset()
 
     def set_my_deck(self, deck: list[str] | tuple[str, ...] | None) -> None:
-        """Configure our known 8-card deck to filter impossible team='me' hallucinations."""
+        """Configure our known 8-card deck to filter impossible team='me' hallucinations and hand templates."""
         if not deck:
             self._my_deck_cards = set()
             self._my_deck_unit_classes = set()
+            if self.matcher is not None and self._all_matcher_templates:
+                self.matcher.templates = {k: list(v) for k, v in self._all_matcher_templates.items()}
+                self.matcher._znorm_cache.clear()
             return
         self._my_deck_cards = set(deck)
         cls_set: set[str] = set()
@@ -182,6 +188,11 @@ class CRPerception:
                 cls_set.update(c.unit_classes)
             cls_set.update(_DECK_SUBSPAWNS.get(k, ()))
         self._my_deck_unit_classes = cls_set
+        if self.matcher is not None and self._all_matcher_templates:
+            self.matcher.templates = {
+                k: list(v) for k, v in self._all_matcher_templates.items() if k in self._my_deck_cards
+            }
+            self.matcher._znorm_cache.clear()
 
     def record_my_action(self, card: str, tile: tuple[float, float], t_ms: int) -> None:
         """Record a troop/building placement chosen by our policy for team-flip suppression."""

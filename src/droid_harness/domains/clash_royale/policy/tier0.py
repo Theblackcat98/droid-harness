@@ -54,6 +54,8 @@ class Tier0:
                 continue
             dmg = self.spell_tower_damage(key, p)
             for tower in ("opp_king", "opp_left", "opp_right"):  # the king first: it ends the game
+                if tower == "opp_king" and s.towers.get("opp_left", 1) > 0 and s.towers.get("opp_right", 1) > 0:
+                    continue
                 hp = s.towers.get(tower, 0)
                 if not (0 < hp and dmg >= hp + p.tier0.lethal_margin_hp):
                     continue

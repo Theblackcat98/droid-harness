@@ -22,6 +22,7 @@ class RuleContext:
     arena: Arena
     placement: Placement
     levels: Levels = field(default_factory=Levels)  # your card levels (account file)
+    recent_plays: list[tuple[str, tuple[float, float], int]] = field(default_factory=list)
 
 
 class Rule(Protocol):

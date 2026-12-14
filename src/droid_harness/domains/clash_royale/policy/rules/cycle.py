@@ -7,7 +7,7 @@ from .offense import _weaker_lane
 
 def _cheapest_cycle_card(s, p, ctx: RuleContext):
     opts = [(ctx.cards.cost(k), slot, k) for slot, k in s.affordable_hand(ctx.cards)
-            if not ctx.cards[k].is_spell and k not in p.win_conditions]
+            if not ctx.cards[k].is_spell and ctx.cards[k].kind != "building" and k not in p.win_conditions]
     if p.save_counters_for_in_hand_threats and len(opts) > 1:
         urgent_tanks = ("giant", "prince", "hog_rider", "goblin_giant", "pekka")
         if any(s.opp_can_play_now(t, ctx.cards) for t in urgent_tanks):
@@ -41,7 +41,7 @@ class CheapCycle:
     id = "cycle.cheap_cycle"
 
     def propose(self, s, p, ctx: RuleContext, intent):
-        if s.my_elixir < 8.0 or s.enemy_units():
+        if s.t_ms < p.opening_ms or s.my_elixir < 8.0 or s.enemy_units():
             return
         if any(k in p.win_conditions for k in s.hand if k):
             return

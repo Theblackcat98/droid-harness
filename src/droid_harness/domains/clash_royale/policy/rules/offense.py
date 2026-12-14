@@ -112,6 +112,8 @@ class WinConditionWhenOppLow:
     id = "offense.win_condition_when_opp_low"
 
     def propose(self, s, p, ctx: RuleContext, intent):
+        if p.opening_gate_offense and s.t_ms < p.opening_ms:
+            return
         if s.my_elixir < p.min_elixir_to_attack or unanswered_threat(s, p, ctx):
             return
         opp_hi = s.opp_elixir[1]
@@ -157,14 +159,21 @@ class CounterPush:
             if value < p.counterpush_min_value or lane not in lead:
                 continue
             other = "right" if lane == "left" else "left"
-            dead_lane_pen = 0.5 if (s.towers.get(f"opp_{lane}", 1) == 0 and s.towers.get(f"opp_{other}", 1) > 0) else 1.0
+            dead_lane = s.towers.get(f"opp_{lane}", 1) == 0 and s.towers.get(f"opp_{other}", 1) > 0
+            dead_lane_pen = 0.5 if dead_lane else 1.0
             enemies = sum(1 for u in s.enemy_units() if ctx.arena.lane_of(u.tile[0]) == lane)
             lx, ly = lead[lane]
+            if p.counterpush_min_lead_y > 0 and ly < p.counterpush_min_lead_y:
+                continue
             for slot, key in s.affordable_hand(ctx.cards):
                 card = ctx.cards[key]
                 if card.is_spell or card.kind == "building":
                     continue
                 is_wc = key in p.win_conditions
+                if is_wc and p.opening_gate_offense and s.t_ms < p.opening_ms:
+                    continue
+                if is_wc and p.block_dead_lane_wc_counterpush and dead_lane and s.towers.get("opp_king", 2000) > 1000:
+                    continue
                 # Opening discipline applies to win-condition counter-pushes too: two back-plays
                 # before 0:30 (a safe first play + a tank behind it) leave ~1 elixir and the next
                 # enemy push walks over an empty arena. Same barrier the giant_back_build rule uses.
@@ -214,7 +223,9 @@ class GiantBackBuild:
     def propose(self, s, p, ctx: RuleContext, intent):
         if not p.giant_back_build or s.my_elixir < p.giant_safe_build_elixir:
             return
-        if not p.giant_back_build_allow_in_opening and s.posture == "OPENING":
+        if not p.giant_back_build_allow_in_opening and (
+            s.posture == "OPENING" or (p.opening_gate_offense and s.t_ms < p.opening_ms)
+        ):
             return
         if s.phase == "x1" and s.my_elixir < p.giant_x1_min_elixir:
             return
@@ -242,6 +253,8 @@ class OppositeLanePunish:
     id = "offense.opposite_lane_punish"
 
     def propose(self, s, p, ctx: RuleContext, intent):
+        if p.opening_gate_offense and s.t_ms < p.opening_ms:
+            return
         if not p.opposite_lane_punish or s.my_elixir < p.punish_min_my_elixir or unanswered_threat(s, p, ctx):
             return
         heavy_back = []

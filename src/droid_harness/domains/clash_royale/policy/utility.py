@@ -42,14 +42,25 @@ class CRPolicy:
         self.pending: Candidate | None = None
         self.pending_since_ms = 0
         self.pending_retried = False
+        self._last_chosen: tuple[str, tuple[float, float], int] | None = None
+        self.ctx.recent_plays.clear()
         for r in self.rules:
             if hasattr(r, "reset"):
                 r.reset()
 
     def confirm_played(self, card: str, t_ms: int) -> None:
         """Perception saw our card leave the hand."""
+        tile: tuple[float, float] | None = None
         if self.pending is not None and self.pending.card == card:
+            tile = self.pending.tile
             self.pending = None
+        elif self._last_chosen is not None and self._last_chosen[0] == card and 0 <= t_ms - self._last_chosen[2] <= 3000:
+            tile = self._last_chosen[1]
+        if tile is not None:
+            c_obj = self.cards.get(card)
+            if c_obj is not None and not c_obj.is_spell:
+                self.ctx.recent_plays = [rp for rp in self.ctx.recent_plays if t_ms - rp[2] <= 10_000]
+                self.ctx.recent_plays.append((card, tile, t_ms))
         for r in self.rules:
             if hasattr(r, "on_played"):
                 r.on_played(card, t_ms, self.p, self.ctx)
@@ -130,4 +141,5 @@ class CRPolicy:
         self.last_action_ms = exec_ms
         self.pending, self.pending_since_ms = c, exec_ms
         self.pending_retried = False
+        self._last_chosen = (c.card, c.tile, exec_ms)
         return decision
